@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PO GPT - Yapay Zeka Asistanı</title>
+    <style>
+        :root {
+            --bordo: #800020;
+            --koyu-bordo: #5a0016;
+            --beyaz: #ffffff;
+            --acik-gri: #f8f5f6;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: var(--beyaz); color: #222; display: flex; flex-direction: column; height: 100vh; }
+
+        /* Üst Menü */
+        header {
+            background-color: var(--bordo);
+            color: var(--beyaz);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .logo-alan { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: bold; }
+        .logo-kutu {
+            background: var(--beyaz); color: var(--bordo);
+            width: 38px; height: 38px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center; font-weight: 900;
+        }
+        .plus-btn {
+            background-color: var(--beyaz); color: var(--bordo);
+            border: none; padding: 10px 20px; border-radius: 20px;
+            font-weight: bold; cursor: pointer; transition: 0.2s;
+        }
+        .plus-btn:hover { background-color: #f0e6e8; }
+
+        /* Karşılama Ana Ekranı */
+        #karsilama-ekrani {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; text-align: center; padding: 20px;
+        }
+        .hero-baslik { font-size: 42px; color: var(--bordo); margin-bottom: 10px; }
+        .hero-alt { font-size: 18px; color: #555; max-width: 600px; margin-bottom: 30px; }
+        .ozellik-kartlari { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; max-width: 800px; width: 100%; }
+        .kart {
+            border: 2px solid var(--bordo); border-radius: 15px; padding: 20px;
+            background: var(--acik-gri); cursor: pointer; transition: 0.2s;
+        }
+        .kart:hover { background: var(--bordo); color: var(--beyaz); }
+        .kart h3 { margin-bottom: 8px; }
+        .kart p { font-size: 13px; opacity: 0.85; }
+
+        /* Sohbet Alanı */
+        #sohbet-alani { flex: 1; overflow-y: auto; padding: 25px; display: none; flex-direction: column; gap: 15px; max-width: 900px; margin: 0 auto; width: 100%; }
+        .mesaj { padding: 15px 20px; border-radius: 15px; max-width: 80%; line-height: 1.5; }
+        .kullanici { background: var(--bordo); color: var(--beyaz); align-self: flex-end; }
+        .bot { background: var(--acik-gri); border: 1px solid #e0d0d4; align-self: flex-start; }
+
+        /* Alt Giriş Paneli */
+        .alt-panel { background: var(--acik-gri); padding: 15px 20px; border-top: 1px solid #e0d0d4; }
+        .mod-secici { display: flex; justify-content: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+        .mod-btn {
+            padding: 6px 14px; border-radius: 15px; border: 1px solid var(--bordo);
+            background: var(--beyaz); color: var(--bordo); cursor: pointer; font-size: 13px; font-weight: 600;
+        }
+        .mod-btn.aktif { background: var(--bordo); color: var(--beyaz); }
+        .giris-kutusu { display: flex; max-width: 900px; margin: 0 auto; gap: 10px; }
+        input { flex: 1; padding: 14px; border: 2px solid var(--bordo); border-radius: 12px; font-size: 16px; outline: none; }
+        .gonder-btn { background: var(--bordo); color: var(--beyaz); border: none; padding: 0 25px; border-radius: 12px; font-weight: bold; cursor: pointer; }
+
+        /* Plus Modal */
+        #plus-modal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+            align-items: center; justify-content: center;
+        }
+        .modal-icerik {
+            background: var(--beyaz); padding: 35px; border-radius: 20px; max-width: 420px;
+            text-align: center; border: 3px solid var(--bordo);
+        }
+        .fiyat { font-size: 36px; font-weight: bold; color: var(--bordo); margin: 15px 0; }
+        .modal-icerik ul { list-style: none; text-align: left; margin-bottom: 25px; line-height: 2; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo-alan">
+        <div class="logo-kutu">PO</div>
+        <span>PO GPT</span>
+    </div>
+    <button class="plus-btn" onclick="modalAc()">
+        {% if is_plus %} ★ PO GPT PLUS AKTİF {% else %} PO GPT Plus'a Geç (300 TL) {% endif %}
+    </button>
+</header>
+
+<div id="karsilama-ekrani">
+    <h1 class="hero-baslik">PO GPT'ye Hoş Geldiniz</h1>
+    <p class="hero-alt">İnternette canlı arama yapan, görsel, video ve müzik üreten yeni nesil yapay zeka asistanınız.</p>
+    <div class="ozellik-kartlari">
+        <div class="kart" onclick="modSec('sohbet')">
+            <h3>🌐 Canlı Sohbet</h3>
+            <p>Web sitelerinden anlık bilgi alarak yanıtlar (Sınırsız)</p>
+        </div>
+        <div class="kart" onclick="modSec('gorsel')">
+            <h3>🎨 Görsel Üret</h3>
+            <p>Ücretsiz: Günde 15 hak<br>Plus: Sınırsız</p>
+        </div>
+        <div class="kart" onclick="modSec('video')">
+            <h3>🎬 Video Üret</h3>
+            <p>Ücretsiz: Günde 1 hak<br>Plus: Sınırsız</p>
+        </div>
+        <div class="kart" onclick="modSec('muzik')">
+            <h3>🎵 Müzik Üret</h3>
+            <p>Ücretsiz: Günde 5 hak<br>Plus: Sınırsız</p>
+        </div>
+    </div>
+</div>
+
+<div id="sohbet-alani"></div>
+
+<div class="alt-panel">
+    <div class="mod-secici">
+        <button class="mod-btn aktif" id="btn-sohbet" onclick="modSec('sohbet')">🌐 Canlı Arama & Sohbet</button>
+        <button class="mod-btn" id="btn-gorsel" onclick="modSec('gorsel')">🎨 Görsel (15/Gün)</button>
+        <button class="mod-btn" id="btn-video" onclick="modSec('video')">🎬 Video (1/Gün)</button>
+        <button class="mod-btn" id="btn-muzik" onclick="modSec('muzik')">🎵 Müzik (5/Gün)</button>
+    </div>
+    <div class="giris-kutusu">
+        <input type="text" id="mesaj-input" placeholder="PO GPT'ye bir şey sorun veya üretmesini isteyin..." onkeypress="if(event.key==='Enter') gonder()">
+        <button class="gonder-btn" onclick="gonder()">Gönder</button>
+    </div>
+</div>
+
+<div id="plus-modal">
+    <div class="modal-icerik">
+        <h2 style="color: var(--bordo);">PO GPT PLUS</h2>
+        <div class="fiyat">300 TL <span style="font-size: 16px; color: #666;">/ Aylık</span></div>
+        <ul>
+            <li>✅ <b>Sınırsız</b> Görsel Oluşturma</li>
+            <li>✅ <b>Sınırsız</b> Video Oluşturma</li>
+            <li>✅ <b>Sınırsız</b> Müzik Oluşturma</li>
+            <li>✅ Öncelikli ve Hızlı Canlı Web Araması</li>
+        </ul>
+        <button class="gonder-btn" style="padding: 14px 30px; width: 100%; margin-bottom: 10px;" onclick="plusSatinAl()">Hemen Abone Ol (300 TL)</button>
+        <button onclick="document.getElementById('plus-modal').style.display='none'" style="background:none; border:none; color:#666; cursor:pointer;">Kapat</button>
+    </div>
+</div>
+
+<script>
+    let seciliMod = 'sohbet';
+
+    function modSec(mod) {
+        seciliMod = mod;
+        document.querySelectorAll('.mod-btn').forEach(b => b.classList.remove('aktif'));
+        document.getElementById('btn-' + mod).classList.add('aktif');
+    }
+
+    function modalAc() { document.getElementById('plus-modal').style.display = 'flex'; }
+
+    async function plusSatinAl() {
+        const res = await fetch('/api/plus-satin-al', { method: 'POST' });
+        const data = await res.json();
+        alert(data.mesaj);
+        location.reload();
+    }
+
+    async function gonder() {
+        const input = document.getElementById('mesaj-input');
+        const mesaj = input.value.trim();
+        if (!mesaj) return;
+
+        document.getElementById('karsilama-ekrani').style.display = 'none';
+        const sohbet = document.getElementById('sohbet-alani');
+        sohbet.style.display = 'flex';
+
+        sohbet.innerHTML += `<div class="mesaj kullanici">${mesaj}</div>`;
+        input.value = '';
+
+        const res = await fetch('/api/sor', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mesaj: mesaj, tur: seciliMod })
+        });
+        const data = await res.json();
+
+        let icerik = `<div class="mesaj bot">${data.cevap}`;
+        if (data.medya_url) {
+            icerik += `<br><img src="${data.medya_url}" style="max-width:100%; border-radius:10px; margin-top:10px;">`;
+        }
+        icerik += `</div>`;
+        sohbet.innerHTML += icerik;
+        sohbet.scrollTop = sohbet.scrollHeight;
+    }
+</script>
+</body>
+</html>

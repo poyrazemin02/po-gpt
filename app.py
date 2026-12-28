@@ -1,19 +1,12 @@
-import os
+import urllib.parse
 from datetime import date
+import requests
 from flask import Flask, render_template, request, jsonify, session
-from google import genai
-from tavily import TavilyClient
-from dotenv import load_dotenv
-
-load_dotenv()
+from duckduckgo_search import DDGS
 
 app = Flask(__name__)
-app.secret_key = os.getenv("SECRET_KEY", "po_gpt_varsayilan_gizli_anahtar_2026")
+app.secret_key = "po_gpt_anahtarsiz_gizli_anahtar_2026"
 
-ai_client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-tavily = TavilyClient(api_key=os.getenv("TAVILY_API_KEY"))
-
-# Ücretsiz Kullanıcı Günlük Limitleri
 LIMITLER = {
     "gorsel": 15,
     "video": 1,
@@ -41,7 +34,7 @@ def sor():
     mesaj = veri.get("mesaj", "")
     tur = veri.get("tur", "sohbet")
 
-    # Kota Kontrolü (Plus değilse)
+    # Kota Kontrolü
     if tur in LIMITLER and not durum["is_plus"]:
         if durum["kullanim"][tur] >= LIMITLER[tur]:
             return jsonify({
@@ -49,24 +42,35 @@ def sor():
                 "cevap": f"Günlük {tur} oluşturma hakkınız ({LIMITLER[tur]} adet) doldu. Sınırsız kullanım için PO GPT Plus'a (300 TL/Ay) geçin!"
             })
 
-    # 1. CANLI WEB ARAMALI SOHBET
+    # 1. ANAHTARSIZ CANLI WEB ARAMALI SOHBET (DuckDuckGo + Pollinations)
     if tur == "sohbet":
-        arama = tavily.search(query=mesaj, search_depth="basic", max_results=3)
-        kaynaklar = "\n".join([f"- {r['content']} (Kaynak: {r['url']})" for r in arama['results']])
+        try:
+            sonuclar = DDGS().text(mesaj, max_results=3)
+            kaynaklar = "\n".join([f"- {r['body']}" for r in sonuclar])
+        except Exception:
+            kaynaklar = "Güncel web verisi çekilemedi, genel bilgi kullanılıyor."
+
+        prompt = f"Sen PO GPT'sin. Aşağıdaki güncel internet bilgilerini kullanarak soruya Türkçe ve net cevap ver.\nBilgiler:\n{kaynaklar}\n\nSoru: {mesaj}"
         
-        prompt = f"Sen PO GPT'sin. Güncel internet verilerini kullanarak Türkçe cevap ver.\nWeb Verileri:\n{kaynaklar}\n\nSoru: {mesaj}"
-        yanit = ai_client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+        yanit = requests.post(
+            "https://pollinations.ai",
+            json={"messages": [{"role": "user", "content": prompt}], "model": "openai"}
+        )
         return jsonify({"hata": False, "cevap": yanit.text, "tur": "sohbet"})
 
-    # 2. GÖRSEL OLUŞTURMA
+    # 2. ANAHTARSIZ GERÇEK GÖRSEL OLUŞTURMA (Flux / Pollinations)
     elif tur == "gorsel":
         durum["kullanim"]["gorsel"] += 1
         session.modified = True
         kalan = "Sınırsız" if durum["is_plus"] else LIMITLER["gorsel"] - durum["kullanim"]["gorsel"]
+        
+        kodlanmis_istem = urllib.parse.quote(mesaj)
+        gorsel_url = f"https://pollinations.ai{kodlanmis_istem}?width=768&height=768&nologo=true"
+        
         return jsonify({
             "hata": False, 
             "cevap": f"'{mesaj}' istemi için görsel oluşturuldu! (Kalan hak: {kalan})",
-            "medya_url": "https://placehold.co",
+            "medya_url": gorsel_url,
             "tur": "gorsel"
         })
 

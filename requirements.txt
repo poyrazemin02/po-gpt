@@ -1,5 +1,5 @@
-flask
+streamlit
 requests
 duckduckgo-search
-gunicorn
+
 

@@ -1,5 +1,7 @@
 streamlit
 requests
-duckduckgo-search
+ddgs
+g4f
+
 
 
